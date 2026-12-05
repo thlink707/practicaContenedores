@@ -1,0 +1,23 @@
+# Dockerfile del contenedor de MongoDB.
+# Se parte de la imagen oficial para no recompilar la base de datos.
+FROM mongo:8
+
+# La base que usa MONGO_URI es "guardaroba".
+# La imagen oficial usa este nombre al ejecutar los scripts de inicialización.
+ENV MONGO_INITDB_DATABASE=guardaroba
+
+# Puerto estándar de MongoDB dentro de la red de Docker.
+EXPOSE 27017
+
+# Directorio donde MongoDB guarda los datos.
+# Al declararlo como volumen, los datos sobreviven aunque se borre el contenedor.
+# En "docker run" se recomienda un volumen con nombre:
+#   -v guardaroba-mongo-data:/data/db
+VOLUME ["/data/db"]
+
+# Copia el seed de la carpeta del repo a la ruta que ejecuta la imagen oficial
+# SOLO cuando el volumen está vacío (primera inicialización).
+COPY mongo-init/ /docker-entrypoint-initdb.d/
+
+# Comando de arranque (es el mismo que trae la imagen oficial, se deja explícito).
+CMD ["mongod"]

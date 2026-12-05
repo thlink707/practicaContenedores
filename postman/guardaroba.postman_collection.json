@@ -1,0 +1,471 @@
+{
+  "info": {
+    "_postman_id": "9f2b6c1e-4a7d-4c8e-9b1a-3d5e7f9a2c46",
+    "name": "Guardaroba - REST + GraphQL",
+    "description": "Colección de la aplicación Guardaroba.\n\nYa viene configurada con el USUARIO DEMO del seed:\n- usuarioId: 507f1f77bcf86cd799439011\n- email: demo@guardaroba.local\n- contraseña: Demo1234!\n\nGraphQL funciona sin registrar un usuario antes porque usuarioId ya está cargado.\nLa request 01 (Registrar usuario) es una ALTERNATIVA: si la ejecutas, cambia antes\nusuarioEmail por uno que no exista (el email demo ya está en la base).\n\nOrden recomendado:\n1. (Opcional) REST 02 Login con el usuario demo.\n2. REST 03 Crear prenda (multipart/form-data; selecciona una imagen).\n3. REST 04 Listar, 05 Actualizar y 06 Borrar.\n4. GraphQL 11 Listar, 12 Crear, 13 Actualizar y 14 Borrar.\n\nLas requests 07-10 y 15-17 son opcionales (Outfits).\n\nUsa Postman de escritorio: la versión web no puede acceder a localhost.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "REST",
+      "item": [
+        {
+          "name": "01 - Registrar usuario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{restBaseUrl}}/api/auth/register",
+            "description": "Crea un usuario NUEVO. Es una alternativa al usuario demo. Antes de ejecutarla, cambia usuarioEmail por un correo que no exista; el email demo (demo@guardaroba.local) ya está en la base. Respuesta 201 con user._id; el script guarda ese id en usuarioId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{usuarioNombre}}\",\n  \"new_email\": \"{{usuarioEmail}}\",\n  \"new_password\": \"{{usuarioPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.user && data.user._id) {",
+                  "  pm.collectionVariables.set('usuarioId', data.user._id);",
+                  "  console.log('usuarioId guardado:', data.user._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{restBaseUrl}}/api/auth/login",
+            "description": "Inicia sesión con el usuario demo del seed (demo@guardaroba.local / Demo1234!) o con el usuario que hayas registrado. Respuesta 200 con user._id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{usuarioEmail}}\",\n  \"password\": \"{{usuarioPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.user && data.user._id) {",
+                  "  pm.collectionVariables.set('usuarioId', data.user._id);",
+                  "  console.log('usuarioId guardado:', data.user._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Crear prenda (multipart/form-data)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{restBaseUrl}}/api/prendas",
+            "description": "Sube una prenda. Body form-data: imagen (FILE, obligatorio, JPG/PNG/WEBP <= 5 MB), nombre, categoria (superiores|inferiores|calzado|accesorios), color y userId={{usuarioId}}. Respuesta: 201 con prenda._id; el script guarda {{prendaId}}.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "nombre",
+                  "value": "Camisa azul",
+                  "type": "text"
+                },
+                {
+                  "key": "categoria",
+                  "value": "superiores",
+                  "type": "text"
+                },
+                {
+                  "key": "color",
+                  "value": "Azul",
+                  "type": "text"
+                },
+                {
+                  "key": "userId",
+                  "value": "{{usuarioId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.prenda && data.prenda._id) {",
+                  "  pm.collectionVariables.set('prendaId', data.prenda._id);",
+                  "  console.log('prendaId guardado:', data.prenda._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Listar prendas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{restBaseUrl}}/api/prendas?userId={{usuarioId}}",
+            "description": "Lista las prendas del usuario. Respuesta: 200 con success y prendas[]."
+          }
+        },
+        {
+          "name": "05 - Actualizar prenda (multipart/form-data)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{restBaseUrl}}/api/prendas/{{prendaId}}",
+            "description": "Actualiza una prenda. Body form-data: nombre, categoria, color y, opcionalmente, imagen (FILE). Respuesta: 200 con prenda actualizada.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nombre",
+                  "value": "Camisa azul clara",
+                  "type": "text"
+                },
+                {
+                  "key": "categoria",
+                  "value": "superiores",
+                  "type": "text"
+                },
+                {
+                  "key": "color",
+                  "value": "Celeste",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "06 - Borrar prenda",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{restBaseUrl}}/api/prendas/{{prendaId}}?userId={{usuarioId}}",
+            "description": "Borra la prenda y sus outfits asociados. Respuesta: 200 con success y message."
+          }
+        },
+        {
+          "name": "07 - (Opcional) Crear outfit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{restBaseUrl}}/api/prendas/outfits",
+            "description": "Crea un outfit con una prenda existente. Body JSON: userId, nombre, tipo (automatico|favorito), items=[{{prendaId}}]. Guarda outfit._id en {{outfitId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{usuarioId}}\",\n  \"nombre\": \"Look con camisa\",\n  \"tipo\": \"favorito\",\n  \"items\": [\n    \"{{prendaId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.outfit && data.outfit._id) {",
+                  "  pm.collectionVariables.set('outfitId', data.outfit._id);",
+                  "  console.log('outfitId guardado:', data.outfit._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - (Opcional) Listar outfits",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{restBaseUrl}}/api/prendas/outfits?userId={{usuarioId}}",
+            "description": "Lista los outfits del usuario. Respuesta: 200 con outfits[]."
+          }
+        },
+        {
+          "name": "09 - (Opcional) Actualizar outfit",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{restBaseUrl}}/api/prendas/outfits/{{outfitId}}",
+            "description": "Actualiza un outfit. Body JSON: nombre, tipo, items. Respuesta: 200 con outfit.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Look actualizado\",\n  \"tipo\": \"automatico\",\n  \"items\": [\n    \"{{prendaId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10 - (Opcional) Borrar outfit",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{restBaseUrl}}/api/prendas/outfits/{{outfitId}}",
+            "description": "Borra un outfit. Respuesta: 200 con success y message."
+          }
+        }
+      ]
+    },
+    {
+      "name": "GraphQL",
+      "item": [
+        {
+          "name": "11 - Listar prendas y outfits",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{graphqlUrl}}",
+            "description": "GraphQL: consulta prendas y outfits del usuario. Variables: { \"usuario\": \"{{usuarioId}}\" }. Si {{prendaId}} u {{outfitId}} están vacíos, el script los toma del primer resultado.",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Listar($usuario: ID!) {\n      prendas(usuario: $usuario) {\n        id\n        nombre\n        categoria\n        color\n        createdAt\n      }\n      outfits(usuario: $usuario) {\n        id\n        nombre\n        tipo\n        items\n        prendas {\n          id\n          nombre\n          color\n        }\n      }\n    }",
+                "variables": "{\n  \"usuario\": \"{{usuarioId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.data) {",
+                  "  if (!pm.collectionVariables.get('prendaId') && data.data.prendas && data.data.prendas.length) {",
+                  "    pm.collectionVariables.set('prendaId', data.data.prendas[0].id);",
+                  "  }",
+                  "  if (!pm.collectionVariables.get('outfitId') && data.data.outfits && data.data.outfits.length) {",
+                  "    pm.collectionVariables.set('outfitId', data.data.outfits[0].id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 - Crear prenda",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{graphqlUrl}}",
+            "description": "GraphQL: crea una prenda. Variables: usuario, nombre, categoria, color e imagen (texto Base64, no archivo). Guarda el id en {{prendaId}}.",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CrearPrenda($usuario: ID!, $nombre: String!, $categoria: Categoria!, $color: String!, $imagen: String!) {\n      crearPrenda(usuario: $usuario, nombre: $nombre, categoria: $categoria, color: $color, imagen: $imagen) {\n        id\n        nombre\n        categoria\n        color\n        createdAt\n      }\n    }",
+                "variables": "{\n  \"usuario\": \"{{usuarioId}}\",\n  \"nombre\": \"Chaqueta denim\",\n  \"categoria\": \"superiores\",\n  \"color\": \"Azul\",\n  \"imagen\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lK3Q6wAAAABJRU5ErkJggg==\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.data && data.data.crearPrenda) {",
+                  "  pm.collectionVariables.set('prendaId', data.data.crearPrenda.id);",
+                  "  console.log('prendaId guardado:', data.data.crearPrenda.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 - Actualizar prenda",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{graphqlUrl}}",
+            "description": "GraphQL: actualiza una prenda. Variables: id={{prendaId}}, nombre, categoria, color e imagen (opcionales).",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ActualizarPrenda($id: ID!, $nombre: String, $categoria: Categoria, $color: String, $imagen: String) {\n      actualizarPrenda(id: $id, nombre: $nombre, categoria: $categoria, color: $color, imagen: $imagen) {\n        id\n        nombre\n        categoria\n        color\n        updatedAt\n      }\n    }",
+                "variables": "{\n  \"id\": \"{{prendaId}}\",\n  \"nombre\": \"Chaqueta denim clara\",\n  \"color\": \"Celeste\"\n}"
+              }
+            }
+          }
+        },
+        {
+          "name": "14 - Borrar prenda",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{graphqlUrl}}",
+            "description": "GraphQL: borra una prenda. Variables: id={{prendaId}}. Respuesta: data.eliminarPrenda = true.",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation EliminarPrenda($id: ID!) {\n      eliminarPrenda(id: $id)\n    }",
+                "variables": "{\n  \"id\": \"{{prendaId}}\"\n}"
+              }
+            }
+          }
+        },
+        {
+          "name": "15 - (Opcional) Crear outfit",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{graphqlUrl}}",
+            "description": "GraphQL: crea un outfit. Variables: usuario, items=[{{prendaId}}], nombre, tipo. Guarda el id en {{outfitId}}.",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CrearOutfit($usuario: ID!, $items: [ID!]!, $nombre: String, $tipo: TipoOutfit) {\n      crearOutfit(usuario: $usuario, items: $items, nombre: $nombre, tipo: $tipo) {\n        id\n        nombre\n        tipo\n        items\n      }\n    }",
+                "variables": "{\n  \"usuario\": \"{{usuarioId}}\",\n  \"items\": [\n    \"{{prendaId}}\"\n  ],\n  \"nombre\": \"Look GraphQL\",\n  \"tipo\": \"favorito\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.data && data.data.crearOutfit) {",
+                  "  pm.collectionVariables.set('outfitId', data.data.crearOutfit.id);",
+                  "  console.log('outfitId guardado:', data.data.crearOutfit.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 - (Opcional) Actualizar outfit",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{graphqlUrl}}",
+            "description": "GraphQL: actualiza un outfit. Variables: id={{outfitId}}, items, nombre, tipo.",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ActualizarOutfit($id: ID!, $items: [ID!], $nombre: String, $tipo: TipoOutfit) {\n      actualizarOutfit(id: $id, items: $items, nombre: $nombre, tipo: $tipo) {\n        id\n        nombre\n        tipo\n        items\n      }\n    }",
+                "variables": "{\n  \"id\": \"{{outfitId}}\",\n  \"items\": [\n    \"{{prendaId}}\"\n  ],\n  \"nombre\": \"Look GraphQL actualizado\",\n  \"tipo\": \"automatico\"\n}"
+              }
+            }
+          }
+        },
+        {
+          "name": "17 - (Opcional) Borrar outfit",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{graphqlUrl}}",
+            "description": "GraphQL: borra un outfit. Variables: id={{outfitId}}. Respuesta: data.eliminarOutfit = true.",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation EliminarOutfit($id: ID!) {\n      eliminarOutfit(id: $id)\n    }",
+                "variables": "{\n  \"id\": \"{{outfitId}}\"\n}"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "restBaseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "graphqlUrl",
+      "value": "http://localhost:4000/graphql"
+    },
+    {
+      "key": "usuarioNombre",
+      "value": "Usuario Demo"
+    },
+    {
+      "key": "usuarioEmail",
+      "value": "demo@guardaroba.local"
+    },
+    {
+      "key": "usuarioPassword",
+      "value": "Demo1234!"
+    },
+    {
+      "key": "usuarioId",
+      "value": "507f1f77bcf86cd799439011"
+    },
+    {
+      "key": "prendaId",
+      "value": ""
+    },
+    {
+      "key": "outfitId",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Secretos y configuración local: nunca deben copiarse dentro de la imagen.
+# Se incluyen variantes recursivas porque server.js también busca ./src/.env.
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Dependencias locales: se instalan dentro de la imagen con "npm ci".
+node_modules
+**/node_modules
+
+# Metadatos de git y documentación que no se usan en ejecución.
+.git
+.gitignore
+docs
+README.md
+
+# Logs y archivos temporales.
+npm-debug.log*
+*.log
+
+# Los Dockerfiles no necesitan copiarse dentro de la imagen.
+Dockerfile*

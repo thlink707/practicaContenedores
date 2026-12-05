@@ -1,0 +1,24 @@
+# Dockerfile del servidor GraphQL (Apollo Server 5 + Express 5).
+# Imagen base: Node.js 24 LTS sobre Debian slim, igual que el REST.
+# Motivo: Apollo Server 5 y @as-integrations/express5 exigen Node >= 20.
+FROM node:24-slim
+
+# Directorio de trabajo dentro del contenedor.
+WORKDIR /app
+
+# Primero las dependencias, para reutilizar la capa de "npm ci" si no cambian.
+COPY package.json package-lock.json ./
+
+# Instala las dependencias de producción declaradas en el lockfile.
+RUN npm ci --omit=dev
+
+# Copia el resto del código (incluye graphql-server.js y graphql/schema.js).
+COPY . .
+
+# No se fija NODE_ENV=production a propósito: así Apollo mantiene disponible
+# la página GraphiQL en /graphql para probar desde el navegador.
+# Puerto propio de GraphQL (configurable con GRAPHQL_PORT).
+EXPOSE 4000
+
+# Arranca el punto de entrada separado de GraphQL.
+CMD ["node", "graphql-server.js"]
